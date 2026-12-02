@@ -103,7 +103,7 @@ export default function ModalRegistroVehiculo({
         await fetchConToken("/ordenes", {
           method: "POST",
           body: JSON.stringify({
-            vehiculo: { idVehiculo: nuevoVehiculo.idVehiculo },
+            vehiculo: { placa: nuevoVehiculo.placa },
             descripcionFalla: resumenRecepcion,
             observaciones: resumenRecepcion,
             estado: "PENDIENTE",

@@ -78,11 +78,14 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
       acc + Number(item.precioUnitario || 0) * Number(item.cantidad || 0),
     0,
   );
-  const totalGeneral = subtotalRepuestos + Number(manoObra || 0);
+  const subtotalGravable = subtotalRepuestos + Number(manoObra || 0);
+  const ivaDian = Math.round(subtotalGravable * 0.19);
+  const totalGeneral = subtotalGravable + ivaDian;
 
   const imprimirPDF = () => {
     window.print();
   };
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
@@ -131,6 +134,7 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
               {errorDian}
             </div>
           )}
+
           {/* Encabezado de Empresa */}
           <div className="flex justify-between items-start border-b border-slate-200 pb-5">
             <div>
@@ -255,7 +259,7 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
             )}
           </div>
 
-          {/* Mano de Obra y Totales */}
+          {/* Mano de Obra, IVA DIAN y Totales */}
           <div className="border-t border-slate-200 pt-4 flex flex-col items-end space-y-2 text-sm">
             <div className="flex items-center justify-between w-full sm:w-72 text-slate-600">
               <span>Subtotal Repuestos:</span>
@@ -270,10 +274,23 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
                 type="number"
                 min={0}
                 step="5000"
+                disabled={yaEmitidaDian}
                 value={manoObra}
                 onChange={(e) => setManoObra(e.target.value)}
-                className="w-28 px-2 py-1 text-right bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold print:border-none print:bg-transparent"
+                className="w-28 px-2 py-1 text-right bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold disabled:opacity-75 print:border-none print:bg-transparent"
               />
+            </div>
+
+            <div className="flex items-center justify-between w-full sm:w-72 text-slate-600 pt-1 border-t border-dashed border-slate-200">
+              <span>Subtotal Gravable:</span>
+              <span className="font-semibold">
+                {formatearMoneda(subtotalGravable)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between w-full sm:w-72 text-slate-600">
+              <span>IVA (19% DIAN):</span>
+              <span className="font-semibold">{formatearMoneda(ivaDian)}</span>
             </div>
 
             <div className="flex items-center justify-between w-full sm:w-72 pt-2 border-t border-slate-200 text-base font-extrabold text-slate-900">
@@ -283,6 +300,7 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
               </span>
             </div>
           </div>
+
           {yaEmitidaDian && (
             <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-1.5">
               <div className="flex items-center justify-between">
@@ -306,6 +324,7 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
               </p>
             </div>
           )}
+
           {/* Pie de Firma */}
           <div className="pt-6 border-t border-slate-100 text-center text-[11px] text-slate-400">
             Documento generado por MecaCloud SaaS • Sistema desarrollado por
