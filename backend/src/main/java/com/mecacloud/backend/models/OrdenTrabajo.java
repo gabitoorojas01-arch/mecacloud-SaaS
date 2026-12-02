@@ -34,6 +34,19 @@ public class OrdenTrabajo {
     @Column(name = "fecha_entrega")
     private LocalDateTime fechaEntrega;
 
+    // --- CAMPOS DE FACTURACIÓN ELECTRÓNICA DIAN ---
+    @Column(name = "numero_factura_dian", length = 30)
+    private String numeroFacturaDian;
+
+    @Column(name = "cufe", length = 255)
+    private String cufe;
+
+    @Column(name = "url_pdf_dian", columnDefinition = "TEXT")
+    private String urlPdfDian;
+
+    @Column(name = "estado_dian", length = 20)
+    private String estadoDian = "SIN_EMITIR";
+
     // Se ejecuta automáticamente justo antes de guardar en PostgreSQL
     @PrePersist
     protected void alCrear() {

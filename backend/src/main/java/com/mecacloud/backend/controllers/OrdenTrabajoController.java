@@ -63,6 +63,22 @@ public class OrdenTrabajoController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
+
+    @Autowired
+    private com.mecacloud.backend.services.FacturacionDianService facturacionDianService;
+
+    @PostMapping("/{idOrden}/facturar-dian")
+    public ResponseEntity<?> emitirFacturaDian(
+            @PathVariable Integer idOrden,
+            @RequestBody(required = false) Map<String, Double> body) {
+        try {
+            Double manoObra = (body != null) ? body.get("manoObra") : 0.0;
+            Map<String, Object> resultado = facturacionDianService.emitirFacturaElectronica(idOrden, manoObra);
+            return ResponseEntity.ok(resultado);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", e.getMessage()));
+        }
+    }
     @DeleteMapping("/{idOrden}")
 public ResponseEntity<?> eliminarOrden(@PathVariable Integer idOrden) {
     try {

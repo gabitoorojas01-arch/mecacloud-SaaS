@@ -1,11 +1,54 @@
 import { useState, useEffect } from "react";
 import { fetchConToken } from "../services/api";
-import { X, Printer, FileText, Car, User, Wrench } from "lucide-react";
+import {
+  X,
+  Printer,
+  FileText,
+  Car,
+  User,
+  Wrench,
+  FileCheck2,
+  ShieldCheck,
+  ExternalLink,
+} from "lucide-react";
 
 export default function ModalFacturaOrden({ orden, onCerrar }) {
   const [detalles, setDetalles] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [manoObra, setManoObra] = useState(0);
+  const [emitiendoDian, setEmitiendoDian] = useState(false);
+  const [errorDian, setErrorDian] = useState("");
+  const [ordenDian, setOrdenDian] = useState(orden);
+
+  useEffect(() => {
+    setOrdenDian(orden);
+  }, [orden]);
+
+  const yaEmitidaDian = ordenDian?.estadoDian === "EMITIDA";
+
+  const handleEmitirFacturaDian = async () => {
+    setEmitiendoDian(true);
+    setErrorDian("");
+    try {
+      const resp = await fetchConToken(
+        `/ordenes/${ordenDian.idOrden}/facturar-dian`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            manoObra: Number(manoObra || 0),
+          }),
+        },
+      );
+      if (resp.orden) setOrdenDian(resp.orden);
+      if (resp.whatsappUrl) {
+        window.open(resp.whatsappUrl, "_blank", "noopener,noreferrer");
+      }
+    } catch (err) {
+      setErrorDian(err.message || "Error al emitir la factura ante la DIAN.");
+    } finally {
+      setEmitiendoDian(false);
+    }
+  };
 
   useEffect(() => {
     const cargarRepuestosOrden = async () => {
@@ -52,6 +95,17 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
             </h3>
           </div>
           <div className="flex items-center gap-2">
+            {!yaEmitidaDian && (
+              <button
+                type="button"
+                disabled={emitiendoDian}
+                onClick={handleEmitirFacturaDian}
+                className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer shadow-sm disabled:opacity-50"
+              >
+                <FileCheck2 className="w-4 h-4" />
+                {emitiendoDian ? "Emitiendo DIAN..." : "Emitir DIAN + WhatsApp"}
+              </button>
+            )}
             <button
               type="button"
               onClick={imprimirPDF}
@@ -72,6 +126,11 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
 
         {/* Documento Imprimible */}
         <div id="zona-factura-pdf" className="p-8 space-y-6">
+          {errorDian && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-4 py-3 rounded-xl print:hidden">
+              {errorDian}
+            </div>
+          )}
           {/* Encabezado de Empresa */}
           <div className="flex justify-between items-start border-b border-slate-200 pb-5">
             <div>
@@ -224,7 +283,29 @@ export default function ModalFacturaOrden({ orden, onCerrar }) {
               </span>
             </div>
           </div>
-
+          {yaEmitidaDian && (
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  Factura Electrónica Validada ({ordenDian.numeroFacturaDian})
+                </span>
+                {ordenDian.urlPdfDian && (
+                  <a
+                    href={ordenDian.urlPdfDian}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1 print:hidden"
+                  >
+                    Verificar DIAN <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+              <p className="text-[11px] font-mono text-slate-700 break-all bg-white p-2 rounded-lg border border-emerald-100">
+                <strong>CUFE:</strong> {ordenDian.cufe}
+              </p>
+            </div>
+          )}
           {/* Pie de Firma */}
           <div className="pt-6 border-t border-slate-100 text-center text-[11px] text-slate-400">
             Documento generado por MecaCloud SaaS • Sistema desarrollado por

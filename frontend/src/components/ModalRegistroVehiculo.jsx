@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fetchConToken } from "../services/api";
-import { X } from "lucide-react";
+import { X, ClipboardCheck } from "lucide-react";
 
 export default function ModalRegistroVehiculo({
   placaInicial = "",
@@ -11,6 +11,7 @@ export default function ModalRegistroVehiculo({
   const [errorModal, setErrorModal] = useState("");
   const [clienteExistente, setClienteExistente] = useState(null);
   const [buscandoCliente, setBuscandoCliente] = useState(false);
+  const [crearOrdenIngreso, setCrearOrdenIngreso] = useState(true);
 
   const [formCliente, setFormCliente] = useState({
     tipoDocumento: "CC",
@@ -26,6 +27,13 @@ export default function ModalRegistroVehiculo({
     modelo: "",
     linea: "",
     anio: new Date().getFullYear(),
+  });
+
+  const [formRecepcion, setFormRecepcion] = useState({
+    kilometraje: "",
+    combustible: "1/2",
+    estadoFisico: "",
+    fallaReportada: "",
   });
 
   const handleBuscarClientePorDoc = async () => {
@@ -81,6 +89,28 @@ export default function ModalRegistroVehiculo({
         }),
       });
 
+      if (crearOrdenIngreso && formRecepcion.fallaReportada.trim()) {
+        const resumenRecepcion = [
+          `[INGRESO] Km: ${formRecepcion.kilometraje || "N/A"} | Combustible: ${formRecepcion.combustible}`,
+          formRecepcion.estadoFisico.trim()
+            ? `Daños previos: ${formRecepcion.estadoFisico.trim()}`
+            : null,
+          `Falla reportada: ${formRecepcion.fallaReportada.trim()}`,
+        ]
+          .filter(Boolean)
+          .join(" — ");
+
+        await fetchConToken("/ordenes", {
+          method: "POST",
+          body: JSON.stringify({
+            vehiculo: { idVehiculo: nuevoVehiculo.idVehiculo },
+            descripcionFalla: resumenRecepcion,
+            observaciones: resumenRecepcion,
+            estado: "PENDIENTE",
+          }),
+        });
+      }
+
       onRegistroExitoso(nuevoVehiculo);
     } catch (err) {
       setErrorModal(
@@ -91,6 +121,7 @@ export default function ModalRegistroVehiculo({
       setGuardando(false);
     }
   };
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
@@ -228,7 +259,6 @@ export default function ModalRegistroVehiculo({
               </div>
             </div>
           </div>
-
           <div className="pt-4 border-t border-slate-100">
             <h4 className="text-xs font-bold uppercase text-indigo-600 mb-3">
               2. Datos del Vehículo
@@ -320,6 +350,106 @@ export default function ModalRegistroVehiculo({
             </div>
           </div>
 
+          <div className="pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-bold uppercase text-indigo-600 flex items-center gap-1.5">
+                <ClipboardCheck className="w-4 h-4" />
+                3. Recepción e Inventario de Ingreso (Opcional)
+              </h4>
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={crearOrdenIngreso}
+                  onChange={(e) => setCrearOrdenIngreso(e.target.checked)}
+                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                />
+                Abrir orden en Kanban
+              </label>
+            </div>
+
+            {crearOrdenIngreso && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/80">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Kilometraje Actual
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={formRecepcion.kilometraje}
+                    onChange={(e) =>
+                      setFormRecepcion({
+                        ...formRecepcion,
+                        kilometraje: e.target.value,
+                      })
+                    }
+                    placeholder="Ej: 45200"
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Nivel Combustible
+                  </label>
+                  <select
+                    value={formRecepcion.combustible}
+                    onChange={(e) =>
+                      setFormRecepcion({
+                        ...formRecepcion,
+                        combustible: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+                  >
+                    <option value="Reserva">Reserva</option>
+                    <option value="1/4">1/4 Tanque</option>
+                    <option value="1/2">1/2 Tanque</option>
+                    <option value="3/4">3/4 Tanque</option>
+                    <option value="Lleno">Lleno</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Daños / Rayones Previos
+                  </label>
+                  <input
+                    type="text"
+                    value={formRecepcion.estadoFisico}
+                    onChange={(e) =>
+                      setFormRecepcion({
+                        ...formRecepcion,
+                        estadoFisico: e.target.value,
+                      })
+                    }
+                    placeholder="Ej: Rayón puerta der."
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+                  />
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Falla Reportada por el Cliente *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required={crearOrdenIngreso}
+                    value={formRecepcion.fallaReportada}
+                    onChange={(e) =>
+                      setFormRecepcion({
+                        ...formRecepcion,
+                        fallaReportada: e.target.value,
+                      })
+                    }
+                    placeholder="Ej: Ruido metálico al frenar y revisión de cambio de aceite..."
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
@@ -333,7 +463,11 @@ export default function ModalRegistroVehiculo({
               disabled={guardando}
               className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl cursor-pointer disabled:opacity-60"
             >
-              {guardando ? "Guardando..." : "Guardar Registro"}
+              {guardando
+                ? "Guardando..."
+                : crearOrdenIngreso
+                  ? "Registrar y Abrir Orden"
+                  : "Guardar Registro"}
             </button>
           </div>
         </form>
